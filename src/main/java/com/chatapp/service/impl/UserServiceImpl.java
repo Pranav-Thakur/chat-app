@@ -59,7 +59,7 @@ public class UserServiceImpl implements UserService {
             if (registerRequest.getAbout() != null && !registerRequest.getAbout().trim().isEmpty())
                 appUserDO.setAbout(registerRequest.getAbout());
 
-            if (!registerRequest.getEmail().trim().isEmpty())
+            if (registerRequest.getEmail() != null && !registerRequest.getEmail().trim().isEmpty())
                 appUserDO.setEmail(registerRequest.getEmail());
         }
 

@@ -18,6 +18,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.config.annotation.*;
 import org.springframework.web.socket.server.support.DefaultHandshakeHandler;
+import org.springframework.lang.NonNull;
 
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
@@ -37,17 +38,19 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private UuidAuthenticationProvider uuidAuthProvider;
 
     @Override
-    public void registerStompEndpoints(StompEndpointRegistry registry) {
+    public void registerStompEndpoints(@NonNull StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
                 .setHandshakeHandler(new DefaultHandshakeHandler() {
                     @Override
-                    protected Principal determineUser(ServerHttpRequest request, WebSocketHandler wsHandler, Map<String, Object> attributes) {
+                    protected Principal determineUser(@NonNull ServerHttpRequest request,
+                                                       @NonNull WebSocketHandler wsHandler,
+                                                       @NonNull Map<String, Object> attributes) {
                         // You can put your JWT-based Principal logic here
                         attributes.put("request", request); // ✅ Store for later use
                         return super.determineUser(request, wsHandler, attributes);
                     }
                 })
-                .setAllowedOrigins("https://192.168.*", "https://localhost:8080", "https://chat-app-production-e971.up.railway.app");
+                .setAllowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*", "http://192.168.*.*:*", "https://chat-app-production-e971.up.railway.app");
     }
 
     public TaskScheduler messageBrokerTaskScheduler() {
@@ -59,18 +62,19 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     }
 
     @Override
-    public void configureMessageBroker(MessageBrokerRegistry config) {
+    public void configureMessageBroker(@NonNull MessageBrokerRegistry config) {
         config.enableSimpleBroker("/topic");
                 //.setTaskScheduler(messageBrokerTaskScheduler());
                 //.setHeartbeatValue(new long[] {10000, 10000});
         config.setApplicationDestinationPrefixes("/app");
     }
 
-    //@Override
-    public void configureClientInboundChannelll(ChannelRegistration registration) {
+    @Override
+    public void configureClientInboundChannel(@NonNull ChannelRegistration registration) {
         registration.interceptors(new ChannelInterceptor() {
             @Override
-            public Message<?> preSend(Message<?> message, MessageChannel channel) {
+            public Message<?> preSend(@NonNull Message<?> message,
+                                      @NonNull MessageChannel channel) {
                 StompHeaderAccessor accessor = StompHeaderAccessor.wrap(message);
                 if (StompCommand.CONNECT.equals(accessor.getCommand())) {
                     // ✅ Extract from session attributes, not headers
@@ -82,7 +86,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                             HttpServletRequest httpServletRequest = servletRequest.getServletRequest();
 
                             Cookie[] cookies = httpServletRequest.getCookies();
-                            String jwt = Arrays.stream(cookies)
+                            String jwt = Arrays.stream(cookies != null ? cookies : new Cookie[0])
                                     .filter(c -> c.getName().equals(ChatAppUtil.JWT_TOKEN))
                                     .findFirst()
                                     .map(Cookie::getValue)

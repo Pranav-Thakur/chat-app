@@ -85,7 +85,8 @@ public class ChatServiceImpl implements ChatService {
             if (messages.isEmpty()) continue;
 
             List<ChatMessage> chatMessages = chatMessageRepoService.getByIds(messages);
-            ChatMessage last = chatMessages.get(messages.size() - 1);
+            chatMessages.sort(Comparator.comparingLong(ChatMessage::getTimestamp));
+            ChatMessage last = chatMessages.get(chatMessages.size() - 1);
             long unread = chatMessages.stream()
                     .filter(m -> m.getSenderId().equals(otherUserIdStr) && !m.isRead())
                     .count();
@@ -129,6 +130,7 @@ public class ChatServiceImpl implements ChatService {
         if (messages.isEmpty()) return response;
 
         List<ChatMessage> chatMessages = chatMessageRepoService.getByIds(messages);
+        chatMessages.sort(Comparator.comparingLong(ChatMessage::getTimestamp));
         boolean readAlready = false;
         for (int i = chatMessages.size() - 1; i >= 0; i--) {
             ChatMessage chatMessage =  chatMessages.get(i);
@@ -138,8 +140,8 @@ public class ChatServiceImpl implements ChatService {
 
             if (readAlready && !chatMessage.isRead()) {
                 chatMessage.setRead(readAlready);
-                if (chatMessage.getDeliveredAt() == 0) chatMessage.setDeliveredAt(chatMessage.getTimestamp());
-                if (chatMessage.getReadAt() == 0) chatMessage.setReadAt(chatMessage.getTimestamp());
+                if (chatMessage.getDeliveredAt() == 0) chatMessage.setDeliveredAt(System.currentTimeMillis());
+                if (chatMessage.getReadAt() == 0) chatMessage.setReadAt(System.currentTimeMillis());
                 chatMessage = chatMessageRepoService.save(chatMessage);
             }
 

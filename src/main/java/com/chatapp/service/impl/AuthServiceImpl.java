@@ -76,9 +76,9 @@ public class AuthServiceImpl implements AuthService {
         if (!loginUserDOS.isEmpty()) {
             loginUserDO = loginUserDOS.get(0);
             boolean expired = loginUserDO.getCreatedDate().plus(Duration.ofMillis(otpExpiryInMillis)).isBefore(LocalDateTime.now());
-            boolean sameSrc = hardCheckDeviceId && !loginUserDO.getDid().equals(loginRequest.getDeviceId());
-            if (!sameSrc) {
-                // not from same src, treat it as new fresh request
+            boolean differentSource = hardCheckDeviceId && !loginUserDO.getDid().equals(loginRequest.getDeviceId());
+            if (differentSource) {
+                // Different device, start a new session
                 loginUserDO = null;
             } else if (expired) {
                 // means previous session already timed out, so go on with new session as logindo = null
@@ -106,7 +106,8 @@ public class AuthServiceImpl implements AuthService {
             loginUserDO = loginUserRepoService.save(loginUserDO);
 
             // You'd call actual SMS service here
-            log.info("OTP for " + phone + " is: " + otp + ", sessionId: " + loginUserDO.getSessionId());
+            // Avoid logging sensitive OTPs and session identifiers in production logs
+            log.info("OTP generated for phone ending {}", phone.substring(Math.max(0, phone.length() - 2)));
             message = "Otp sent successfully!";
         } else {
             // reusing this session to move forward
@@ -216,16 +217,16 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthVerifyOtpResponse refreshToken(@NonNull String deviceID, @NonNull String jwtToken) throws Exception {
-        Pair<Boolean, Object> pair = jwtUtil.extractSubjectAndCheckIfValidEvenIfExpired(jwtToken);
+        Pair<Boolean, UUID> pair = jwtUtil.extractSubjectAndCheckIfValidEvenIfExpired(jwtToken);
         if (pair.getLeft()) {
             log.info("Jwt Token is not valid, going for refresh !!!");
         }
 
         AuthVerifyOtpResponse response = new AuthVerifyOtpResponse();
-        UUID sessionId = (UUID) pair.getRight();
+        UUID sessionId = pair.getRight();
         LoginUserDO loginUserDO = loginUserRepoService.getAppUserById(sessionId);
         if (loginUserDO == null || loginUserDO.getStatus() != LoginUserStatus.OTP_VERIFIED
-                || (hardCheckDeviceId && deviceID.equals(loginUserDO.getDid()))) {
+                || (hardCheckDeviceId && !deviceID.equals(loginUserDO.getDid()))) {
             throw new ChatAppException("invalid auth token", ErrorCodes.INVALID_AUTH_TOKEN, HttpStatus.UNAUTHORIZED);
         }
 
