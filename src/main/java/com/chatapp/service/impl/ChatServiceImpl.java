@@ -140,8 +140,8 @@ public class ChatServiceImpl implements ChatService {
 
             if (readAlready && !chatMessage.isRead()) {
                 chatMessage.setRead(readAlready);
-                if (chatMessage.getDeliveredAt() == 0) chatMessage.setDeliveredAt(System.currentTimeMillis());
-                if (chatMessage.getReadAt() == 0) chatMessage.setReadAt(System.currentTimeMillis());
+                if (chatMessage.getDeliveredAt() == 0) chatMessage.setDeliveredAt(chatMessage.getTimestamp());
+                if (chatMessage.getReadAt() == 0) chatMessage.setReadAt(chatMessage.getTimestamp());
                 chatMessage = chatMessageRepoService.save(chatMessage);
             }
 
