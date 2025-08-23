@@ -55,7 +55,7 @@ public class SecurityConfig {
                 .antMatchers("/", "/login.html", "/login", "/health").permitAll()
                 .antMatchers("/css/**", "/assets/**", "/js/**", "/images/**", "/webjars/**").permitAll()
                 .antMatchers("/api/**/admin/**").hasRole("ADMIN")
-                .antMatchers("/ws/**", "/ws/info/**", "/app/**", "/topic/**").permitAll()
+                .antMatchers("/ws/**", "/ws/info/**", "/topic/**").permitAll()
                 .anyRequest().authenticated()
                 .and()
                 .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
@@ -81,7 +81,7 @@ public class SecurityConfig {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/**")
-                        .allowedOrigins("https://192.168.*", "https://localhost:8080", "https://chat-app-production-e971.up.railway.app")
+                        .allowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*", "http://192.168.*.*:*", "https://chat-app-production-e971.up.railway.app")
                         .allowedMethods("GET", "POST", "PUT", "DELETE")
                         .allowedHeaders("*")
                         .allowCredentials(true); // ✅ must be true for cookie auth

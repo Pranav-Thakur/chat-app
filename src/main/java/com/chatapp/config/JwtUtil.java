@@ -48,7 +48,7 @@ public class JwtUtil {
         }
     }
 
-    public Pair<Boolean, Object> extractSubjectAndCheckIfValidEvenIfExpired(String token) {
+    public Pair<Boolean, UUID> extractSubjectAndCheckIfValidEvenIfExpired(String token) {
         Claims claims;
         try {
             claims = Jwts.parserBuilder()
@@ -57,12 +57,12 @@ public class JwtUtil {
                     .parseClaimsJws(token)
                     .getBody();
 
-            return Pair.of(false, claims.getSubject());
+            return Pair.of(false, UUID.fromString(claims.getSubject()));
         } catch (ExpiredJwtException e) {
             // 👍 recover sessionId
             claims = e.getClaims();
 
-            // check for validity, this is app and use specific as my case it should be a valid UUID, so no IllegalArgumentException
+            // Validate that subject is a UUID
             return Pair.of(true, UUID.fromString(claims.getSubject()));
         } catch (JwtException e) {
             throw new ChatAppException("auth token unauthorised", ErrorCodes.UNAUTH_AUTH_TOKEN, HttpStatus.UNAUTHORIZED);
@@ -74,7 +74,7 @@ public class JwtUtil {
     public boolean validateToken(String token) {
         try {
             Jwts.parserBuilder()
-                    .setSigningKey(SECRET_KEY.getBytes())
+                    .setSigningKey(Keys.hmacShaKeyFor(SECRET_KEY.getBytes()))
                     .build()
                     .parseClaimsJws(token);
             return true;

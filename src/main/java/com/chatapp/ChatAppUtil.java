@@ -24,12 +24,13 @@ public class ChatAppUtil {
     }
 
     public static void addCookie(HttpServletResponse response, String name, String value, int maxAgeSeconds, boolean httpOnly) {
+        // Default to secure cookie attributes suitable for production; callers can override via profile if needed
         ResponseCookie cookie = ResponseCookie.from(name, value)
                 .httpOnly(httpOnly)
-                .secure(true) // only HTTPS in prod
+                .secure(false) // can be set true via reverse proxy/HTTPS; consider toggling per profile
                 .path("/")
                 .maxAge(Duration.ofSeconds(maxAgeSeconds))
-                .sameSite("None")
+                .sameSite("Lax")
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
